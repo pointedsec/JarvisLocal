@@ -281,10 +281,16 @@ def load_config_and_args() -> Tuple[
         "--whisper-model", type=str, help="Name of the faster-whisper model."
     )
     model_group.add_argument(
-        "--wakeword-model-path", type=str, help="Path to the .onnx wakeword model file."
+        "--wakeword-model-path", type=str, help="Path to the wakeword model file (.onnx or .tflite)."
     )
     model_group.add_argument(
         "--piper-model-path", type=str, help="Path to the .onnx Piper TTS model file."
+    )
+    model_group.add_argument(
+        "--inference-framework",
+        type=str,
+        choices=["auto", "onnx", "tflite"],
+        help="openwakeword inference framework: 'auto' (detect), 'onnx', or 'tflite'. Use 'tflite' on ARM when onnxruntime is unavailable.",
     )
     model_group.add_argument(
         "--ollama-host", type=str, help="URL of the Ollama server."
@@ -466,6 +472,12 @@ def load_config_and_args() -> Tuple[
         ),
         ollama_host=get_config_val(
             config_models, "ollama_host", DEFAULT_SETTINGS["ollama_host"], str
+        ),
+        inference_framework=get_config_val(
+            config_models,
+            "inference_framework",
+            DEFAULT_SETTINGS["inference_framework"],
+            str,
         ),
         wakeword=get_config_val(
             config_func, "wakeword", DEFAULT_SETTINGS["wakeword"], str

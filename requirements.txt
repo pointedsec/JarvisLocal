@@ -1,0 +1,24 @@
+numpy>=1.24.0
+ollama>=0.1.6
+openwakeword
+webrtcvad>=2.0.10
+faster-whisper>=1.0.0
+sounddevice>=0.4.6
+piper-tts>=1.2.0
+psutil
+scipy
+requests
+duckduckgo-search>=8.0.0
+groq>=0.4.0
+
+# onnxruntime is required by piper-tts and openwakeword (ONNX backend).
+# On ARM64 (Orange Pi, Raspberry Pi) the standard wheel works fine:
+#   pip install onnxruntime
+# If you hit issues, try the Microsoft ARM64 wheel:
+#   pip install onnxruntime --index-url https://pypi.org/simple/
+onnxruntime>=1.16.0
+
+# TFLite runtime is the fallback openwakeword backend when onnxruntime is
+# unavailable.  Install only if onnxruntime cannot be used on your platform:
+#   pip install tflite-runtime
+# tflite-runtime
