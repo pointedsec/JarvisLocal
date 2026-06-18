@@ -62,6 +62,10 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "llm_backend": "auto",
     "groq_api_key": "",
     "groq_model": "llama-3.3-70b-versatile",
+    # openwakeword inference framework: 'auto', 'onnx', or 'tflite'
+    # 'auto' detects at runtime (onnx if onnxruntime is installed, tflite otherwise).
+    # Use 'tflite' on ARM devices (Orange Pi, Raspberry Pi) when onnxruntime is unavailable.
+    "inference_framework": "auto",
     # Shelly relay control
     "shelly_enabled": False,
     "shelly_device_ip": "",

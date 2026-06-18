@@ -20,6 +20,60 @@ from .weather import WeatherClient
 from . import timer_store
 from .audio_utils import SENTENCE_END_PUNCTUATION, monitor_memory
 
+
+def _detect_oww_framework() -> str:
+    """Return 'onnx' if onnxruntime is importable, otherwise 'tflite'."""
+    try:
+        import onnxruntime  # noqa: F401
+
+        return "onnx"
+    except ImportError:
+        return "tflite"
+
+
+def _resolve_inference_framework(configured: str) -> str:
+    """
+    Resolve the openwakeword inference framework to use.
+
+    'auto'   → detect at runtime (onnx if onnxruntime is installed, else tflite)
+    'onnx'   → force ONNX backend
+    'tflite' → force TFLite backend
+    """
+    if configured == "auto":
+        framework = _detect_oww_framework()
+        logging.info(
+            f"inference_framework=auto → detected '{framework}' backend for openwakeword"
+        )
+        return framework
+    if configured not in ("onnx", "tflite"):
+        logging.warning(
+            f"Unknown inference_framework '{configured}', falling back to 'auto' detection."
+        )
+        return _detect_oww_framework()
+    return configured
+
+
+def _resolve_wakeword_model_path(model_path: str, framework: str) -> str:
+    """
+    Given the configured model path and the chosen inference framework,
+    return the correct model file path.
+
+    If the framework is 'tflite' and the path ends in '.onnx', try to find
+    a sibling '.tflite' file automatically.
+    """
+    if framework == "tflite" and model_path.endswith(".onnx"):
+        tflite_path = model_path[: -len(".onnx")] + ".tflite"
+        if os.path.exists(tflite_path):
+            logging.info(f"Switching wakeword model to TFLite variant: {tflite_path}")
+            return tflite_path
+        logging.warning(
+            f"TFLite model not found at '{tflite_path}'. "
+            "Will attempt to load the ONNX file with tflite framework "
+            "(may fail if onnxruntime is unavailable)."
+        )
+    return model_path
+
+
 STARTUP_GREETINGS = [
     "Buenas tardes, señor. Espero que esta vez no tengamos que reiniciar la red eléctrica del barrio.",
     "Sistemas operativos. Aunque debo decir que llegué primero. Como siempre.",
@@ -206,8 +260,21 @@ class VoiceAssistant:
                 f"Wakeword model missing: {args.wakeword_model_path}"
             )
 
-        logging.debug(f"Loading wakeword model from: {args.wakeword_model_path}")
-        self.oww_model = Model(wakeword_model_paths=[args.wakeword_model_path])
+        inference_framework = _resolve_inference_framework(
+            getattr(args, "inference_framework", "auto")
+        )
+        wakeword_model_path = _resolve_wakeword_model_path(
+            args.wakeword_model_path, inference_framework
+        )
+
+        logging.debug(
+            f"Loading wakeword model from: {wakeword_model_path} "
+            f"(framework: {inference_framework})"
+        )
+        self.oww_model = Model(
+            wakeword_model_paths=[wakeword_model_path],
+            inference_framework=inference_framework,
+        )
         self.wakeword_key = list(self.oww_model.models.keys())[0]
         logging.debug(f"Wakeword model loaded with key: {self.wakeword_key}")
 

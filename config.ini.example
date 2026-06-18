@@ -7,6 +7,16 @@ wakeword_model_path = models/jarvis_v2.onnx
 piper_model_path = models/es_ES-davefx-medium.onnx
 ollama_host = http://localhost:11434
 
+# Backend de inferencia para openwakeword: 'auto', 'onnx' o 'tflite'
+# 'auto' detecta automáticamente en tiempo de ejecución:
+#   usa 'onnx' si onnxruntime está instalado, 'tflite' en caso contrario.
+# En ARM (Orange Pi, Raspberry Pi) donde onnxruntime no esté disponible,
+# se seleccionará 'tflite' automáticamente y se usará el .tflite equivalente.
+# Puedes forzar uno u otro si lo necesitas:
+#   inference_framework = tflite   ← forzar TFLite (ARM sin onnxruntime)
+#   inference_framework = onnx     ← forzar ONNX  (x86/x64 con onnxruntime)
+inference_framework = auto
+
 [Functionality]
 # Wakewords separados por comas - se aceptan varios
 wakewords = hey jarvis, jarvis
