@@ -281,7 +281,9 @@ def load_config_and_args() -> Tuple[
         "--whisper-model", type=str, help="Name of the faster-whisper model."
     )
     model_group.add_argument(
-        "--wakeword-model-path", type=str, help="Path to the wakeword model file (.onnx or .tflite)."
+        "--wakeword-model-path",
+        type=str,
+        help="Path to the wakeword model file (.onnx or .tflite).",
     )
     model_group.add_argument(
         "--piper-model-path", type=str, help="Path to the .onnx Piper TTS model file."

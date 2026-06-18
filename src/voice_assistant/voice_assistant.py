@@ -20,6 +20,7 @@ from .weather import WeatherClient
 from . import timer_store
 from .audio_utils import SENTENCE_END_PUNCTUATION, monitor_memory
 
+
 def _detect_oww_framework() -> str:
     """Return 'onnx' if onnxruntime is importable, otherwise 'tflite'."""
     try:
@@ -63,9 +64,7 @@ def _resolve_wakeword_model_path(model_path: str, framework: str) -> str:
     if framework == "tflite" and model_path.endswith(".onnx"):
         tflite_path = model_path[: -len(".onnx")] + ".tflite"
         if os.path.exists(tflite_path):
-            logging.info(
-                f"Switching wakeword model to TFLite variant: {tflite_path}"
-            )
+            logging.info(f"Switching wakeword model to TFLite variant: {tflite_path}")
             return tflite_path
         logging.warning(
             f"TFLite model not found at '{tflite_path}'. "
