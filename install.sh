@@ -17,7 +17,7 @@ echo "=============================================="
 echo ""
 
 # ── Requisitos del sistema ──────────────────────────────────────────────────
-echo "[1/5] Instalando dependencias del sistema..."
+echo "[1/6] Instalando dependencias del sistema..."
 sudo apt-get update -qq
 sudo apt-get install -y --no-install-recommends \
     python3 python3-pip python3-venv \
@@ -27,7 +27,7 @@ echo "  ✓ Dependencias del sistema instaladas."
 echo ""
 
 # ── Entorno virtual ─────────────────────────────────────────────────────────
-echo "[2/5] Creando entorno virtual en '${VENV_DIR}'..."
+echo "[2/6] Creando entorno virtual en '${VENV_DIR}'..."
 "$PYTHON" -m venv "$VENV_DIR"
 # shellcheck disable=SC1091
 source "${VENV_DIR}/bin/activate"
@@ -37,7 +37,7 @@ echo ""
 
 # ── Detectar arquitectura ────────────────────────────────────────────────────
 ARCH=$(uname -m)
-echo "[3/5] Detectando arquitectura: ${ARCH}"
+echo "[3/6] Detectando arquitectura: ${ARCH}"
 
 # Intentar instalar onnxruntime (necesario para piper-tts y el backend ONNX
 # de openwakeword).  En ARM64 el paquete estándar funciona en pip >= 23.
@@ -55,7 +55,7 @@ fi
 echo ""
 
 # ── Dependencias Python ──────────────────────────────────────────────────────
-echo "[4/5] Instalando dependencias Python desde requirements.txt..."
+echo "[4/6] Instalando dependencias Python desde requirements.txt..."
 pip install -r requirements.txt --quiet
 echo ""
 echo "  → Instalando el paquete en modo editable..."
@@ -63,8 +63,14 @@ pip install -e . --quiet
 echo "  ✓ Paquete instalado."
 echo ""
 
+# ── Modelos de openwakeword ──────────────────────────────────────────────────
+echo "[5/6] Descargando modelos internos de openwakeword (melspectrogram, etc.)..."
+python -c "import openwakeword; openwakeword.utils.download_models()"
+echo "  ✓ Modelos de openwakeword descargados."
+echo ""
+
 # ── Modelo de voz español ────────────────────────────────────────────────────
-echo "[5/5] Descargando modelo Piper TTS en español (si falta)..."
+echo "[6/6] Descargando modelo Piper TTS en español (si falta)..."
 bash download_spanish_model.sh
 echo ""
 
