@@ -331,6 +331,16 @@ def load_config_and_args() -> Tuple[
         help="Milliseconds of audio to keep before speech starts.",
     )
     func_group.add_argument(
+        "--direct-mode-timeout",
+        type=float,
+        help="Seconds of initial direct-listen mode before requiring wake word (0 disables).",
+    )
+    func_group.add_argument(
+        "--min-audio-rms",
+        type=float,
+        help="Minimum RMS energy for a recording to be transcribed.",
+    )
+    func_group.add_argument(
         "--gain", type=float, help="Input gain to apply to the microphone volume."
     )
     func_group.add_argument(
@@ -556,6 +566,15 @@ def load_config_and_args() -> Tuple[
         ),
         pre_buffer_ms=get_config_val(
             config_func, "pre_buffer_ms", DEFAULT_SETTINGS["pre_buffer_ms"], int
+        ),
+        direct_mode_timeout=get_config_val(
+            config_func,
+            "direct_mode_timeout",
+            DEFAULT_SETTINGS["direct_mode_timeout"],
+            float,
+        ),
+        min_audio_rms=get_config_val(
+            config_func, "min_audio_rms", DEFAULT_SETTINGS["min_audio_rms"], float
         ),
         gain=get_config_val(config_func, "gain", DEFAULT_SETTINGS["gain"], float),
         system_prompt=get_config_val(

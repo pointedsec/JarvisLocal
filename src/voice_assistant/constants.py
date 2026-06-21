@@ -16,7 +16,7 @@ STARTUP_GREETINGS = [
     "Hola de nuevo. He aprovechado para recalibrar mi paciencia. La va a necesitar.",
 ]
 
-DIRECT_MODE_TIMEOUT = 20.0
+DEFAULT_DIRECT_MODE_TIMEOUT = 0.0
 
 # Audio / TTS constants
 SENTENCE_END_PUNCTUATION: list[str] = [".", "?", "!", "\n"]

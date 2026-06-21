@@ -99,6 +99,16 @@ class ConversationHandler:
         if audio_peak > 0.98:
             logging.warning(f"Audio may be clipping (Peak: {audio_peak:.4f})")
 
+        # Discard recordings that are too quiet to be real speech.
+        min_audio_rms = getattr(self.args, "min_audio_rms", 0.015)
+        if audio_rms < min_audio_rms:
+            logging.warning(
+                f"Audio energy too low (RMS: {audio_rms:.4f} < {min_audio_rms:.4f}), "
+                "treating as silence."
+            )
+            self._finish_turn(music_was_playing)
+            return False
+
         user_text = self._transcribe_with_retry(audio_np)
         del audio_np
 

@@ -69,13 +69,11 @@ class Transcriber:
 
             # Process segments with detailed logging
             transcription = []
-            fallback_segments = []  # keep ALL segment text in case every one is discarded
             segment_count = 0
             discarded_count = 0
 
             for segment in segments:
                 segment_count += 1
-                fallback_segments.append(segment.text)
 
                 # Log each segment for debugging
                 logging.debug(
@@ -101,19 +99,6 @@ class Transcriber:
                             f"high_nospeech({segment.no_speech_prob:.3f}>={self.args.whisper_no_speech_prob})"
                         )
                     logging.debug(f"  ✗ Segment discarded: {', '.join(reasons)}")
-
-            # FIX: If thresholds discarded EVERYTHING but Whisper did produce
-            # text, fall back to the raw text rather than kicking the user out
-            # of the conversation. A borderline transcription is better than
-            # silently dropping a real command (e.g. "el comandante ya esta aqui").
-            if not transcription and fallback_segments:
-                full_text = "".join(fallback_segments).strip()
-                if full_text:
-                    logging.warning(
-                        f"All {segment_count} segments below confidence thresholds — "
-                        f"using fallback transcription: '{full_text}'"
-                    )
-                    return full_text
 
             if not transcription:
                 logging.warning(

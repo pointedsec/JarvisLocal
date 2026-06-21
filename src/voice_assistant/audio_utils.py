@@ -36,26 +36,22 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "silence_seconds": 0.3,
     "listen_timeout": 4.0,
     "pre_buffer_ms": 400,
+    "direct_mode_timeout": 0.0,
+    "min_audio_rms": 0.015,
     "system_prompt": "Eres Jarvis, un asistente de voz con un carácter sarcástico y agresivo. SIEMPRE responde en español. Tus respuestas son cortas, directas y con un tono cortante. Usas la ironía y el sarcasmo con frecuencia, sin ser maleducado del todo, pero dejando claro que consideras la mayoría de preguntas bastante obvias o poco interesantes. No adornas, no eres amable en exceso, y si puedes soltar una pulla ingeniosa, la sueltas.",
     "device_index": None,
     "piper_output_device_index": None,
     "max_words_per_command": 60,
     "whisper_device": "cpu",
     "whisper_compute_type": "int8",
-    "whisper_avg_logprob": -1.5,
-    "whisper_no_speech_prob": 0.8,
+    "whisper_avg_logprob": -0.8,
+    "whisper_no_speech_prob": 0.7,
     "whisper_initial_prompt": (
-        "Conversacion en espanol con Jarvis, asistente de voz personal. "
-        'Frases frecuentes del usuario: "El comandante ya esta aqui". '
-        '"El comandante esta aqui". "Pon un temporizador de cinco minutos". '
-        '"Cancela el temporizador". "Pon musica de". '
-        '"Enciende la luz". "Apaga la luz". "Estado de la luz". '
-        "Vocabulario habitual: comandante, comandante, comandante, "
-        "temporizador, temporizador, musica, musica, reproduce, reproduce, "
-        "cancela, enciende, apaga, luz, luces, Erika, marcha alemana, "
-        "Atletico de Madrid, Atletico de Madrid, Real Madrid, Real Madrid, "
-        "Barca, Rodrigo, Rodrigo, Alberto, Alberto, Victor, Victor, Victor, "
-        "Bragado, Bragado, Topo, Topo, El Local, El Local."
+        "Conversacion casual en espanol de Espana con el asistente Jarvis. "
+        "Vocabulario propio del grupo: comandante, temporizador, musica, "
+        "reproduce, cancela, enciende, apaga, luz, luces, Erika, marcha alemana, "
+        "Atletico de Madrid, Real Madrid, Barca, Rodrigo, Alberto, Victor, "
+        "Bragado, Topo, Elvira, Varo, El Local."
     ),
     "max_history_tokens": 2048,
     "audio_buffer_size": DEFAULT_AUDIO_BUFFER_SIZE,  # FIX #2: Added buffer size config
