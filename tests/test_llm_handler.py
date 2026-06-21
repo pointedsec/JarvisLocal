@@ -1,16 +1,18 @@
+from __future__ import annotations
+
+import argparse
+import os
+import sys
 import unittest
 from unittest.mock import MagicMock, patch
-import sys
-import os
-import argparse
 
 # To import voice_assistant modules
 sys.path.insert(
     0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
 )
 
+from voice_assistant.constants import MAX_HISTORY_MESSAGES
 from voice_assistant.llm_handler import LLMHandler
-from voice_assistant.audio_utils import MAX_HISTORY_MESSAGES
 
 
 class TestLLMHandler(unittest.TestCase):
@@ -83,7 +85,7 @@ class TestLLMHandler(unittest.TestCase):
         self.assertEqual(len(self.handler.messages), 1)
         self.assertEqual(self.handler.messages[0]["role"], "system")
 
-    @patch("voice_assistant.llm_handler.gc.collect")
+    @patch("voice_assistant.llm.base.gc.collect")
     def test_prune_history(self, mock_gc):
         """Test that the history pruning logic works correctly."""
         # Fill history beyond the max limit

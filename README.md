@@ -172,7 +172,74 @@ python run.py --whisper-language es
 - `--piper-output-device-index`: El índice entero de tu altavoz.
 - `--system-prompt`: Un prompt de sistema personalizado o ruta a un archivo `.txt`.
 
-Para la lista completa de opciones configurables, ve las secciones `[Models]` y `[Functionality]` en `config.ini`.
+Para la lista completa de opciones configurables, ve las secciones `[Models]`, `[Functionality]` y `[Audio]` en `config.ini`.
+
+### 🧩 Arquitectura modular
+
+El código se ha refactorizado en subsistemas pequeños y testeables:
+
+```
+src/voice_assistant/
+├── assistant.py              # Punto de entrada
+├── voice_assistant.py        # Orquestador principal
+├── wake_word.py              # Bucle de detección de wakeword
+├── conversation.py           # Grabación, transcripción y routing
+├── audio_input.py            # Captura de audio
+├── synthesizer.py            # TTS (Piper)
+├── transcriber.py            # STT (Whisper)
+├── text_correction.py        # Corrección fuzzy de entidades
+├── commands/                 # Sistema de comandos extensible
+├── modes/                    # Sistema de modos one-shot
+├── llm/                      # Handlers de Ollama/Groq compartidos
+└── ...
+```
+
+### 🔇 Supresión de eco (feedback acústico)
+
+Para evitar que el micrófono active el asistente con la música o la voz de Jarvis:
+
+- `echo_suppression = true`: el wakeword deja de puntuar mientras Jarvis está hablando.
+- `echo_cooldown_ms = 500`: tiempo de guarda tras el TTS antes de volver a escuchar.
+- `music_wakeword_threshold = 0.65`: umbral más alto mientras suena música.
+
+Además, al iniciar una conversación mientras hay música sonando, el reproductor se **pausa** automáticamente y se **reanuda** al terminar.
+
+### ✏️ Corrección fuzzy de entidades
+
+Si Whisper confunde nombres propios o comandos habituales (p. ej. "vistor" → "Victor", "comendante" → "comandante"), configura:
+
+```ini
+correction_enabled = true
+correction_entities = Victor, Rodrigo, Alberto, comandante, temporizador, ...
+```
+
+El asistente aplica una corrección por distancia de Levenshtein tras la transcripción.
+
+### 🎛️ Comandos y modos vía archivos YAML
+
+Ahora puedes añadir triggers de voz y modos de respuesta sin tocar código:
+
+- **`triggers_config.yaml`**: frases mágicas que ejecutan una acción directa.
+  ```yaml
+  triggers:
+    - name: "El Comandante"
+      required_words:
+        - ["comandante", "comendante"]
+        - ["aqui", "aki"]
+      music_query: "https://www.youtube.com/watch?v=r2DZzyeni6I"
+      announce: "A formar, el Comandante ha llegado."
+  ```
+
+- **`modes_config.yaml`**: modos one-shot que modifican el estilo de la siguiente respuesta del LLM.
+  ```yaml
+  modes:
+    - name: "Manolo Lama"
+      activate_phrases:
+        - "modo manolo lama"
+      prompt_augment: "IMPORTANTE: responde imitando a Manolo Lama..."
+  ```
+
+Di "modo manolo lama" y la siguiente respuesta será en estilo Manolo Lama.
 
 ### 🍊 Optimizaciones para OrangePi
 

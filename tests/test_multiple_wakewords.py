@@ -16,6 +16,7 @@ sys.path.insert(
 )
 
 from voice_assistant.audio_utils import DEFAULT_SETTINGS
+from voice_assistant.conversation import ConversationHandler
 
 
 class TestMultipleWakewordsConfig(unittest.TestCase):
@@ -187,8 +188,10 @@ class TestWakewordTrimming(unittest.TestCase):
         # so we'll test the method directly by creating a partial mock
         assistant = MagicMock(spec=VoiceAssistant)
         assistant.args = args
-        assistant._trim_wakeword = VoiceAssistant._trim_wakeword.__get__(
-            assistant, VoiceAssistant
+        handler = MagicMock(spec=ConversationHandler)
+        handler.args = args
+        assistant._trim_wakeword = ConversationHandler._trim_wakeword.__get__(
+            handler, ConversationHandler
         )
         return assistant
 

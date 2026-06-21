@@ -95,6 +95,11 @@ class Synthesizer:
                 if self.queue.empty():
                     self.is_speaking_event.clear()
 
+    @property
+    def is_speaking(self) -> bool:
+        """True when the TTS worker is actively producing audio."""
+        return self.is_speaking_event.is_set() or not self.queue.empty()
+
     def speak(self, text: str):
         if not self.has_failed.is_set():
             self.queue.put(text)

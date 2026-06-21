@@ -1,0 +1,7 @@
+triggers:
+  - name: "El Comandante"
+    required_words:
+      - ["comandante", "comendante", "comen dante", "comanda nte", "comandant"]
+      - ["aqui", "aki", "aquim"]
+    music_query: "https://www.youtube.com/watch?v=r2DZzyeni6I"
+    announce: "A formar, el Comandante ha llegado."
