@@ -110,6 +110,36 @@ ollama-voice-assistant
 
 Cuando esté listo, verás el mensaje: `Ready! Listening for 'hey jarvis'...`
 
+### 🔄 C. Ejecutar como servicio systemd
+Para que JarvisLocal se inicie automáticamente al arrancar el sistema, usa el script `setup_service.sh` (independiente de `install.sh`):
+
+```bash
+chmod +x setup_service.sh
+./setup_service.sh
+```
+
+Esto instala un **servicio de usuario** (`--user`), recomendado para acceder al audio/PulseAudio de la sesión. El script también detecta automáticamente si el entorno virtual está en `.venv` o `venv`.
+
+**Opciones útiles:**
+```bash
+./setup_service.sh --start        # instalar y arrancar el servicio ahora
+./setup_service.sh --system       # instalar como servicio de sistema (requiere sudo)
+sudo ./setup_service.sh --system  # modo system-wide
+```
+
+> **Nota:** En modo usuario, para que el servicio arranque automáticamente tras un reinicio necesitas activar `linger`:
+> ```bash
+> sudo loginctl enable-linger $USER
+> ```
+
+**Comandos de gestión:**
+```bash
+systemctl --user start jarvislocal
+systemctl --user stop jarvislocal
+systemctl --user status jarvislocal
+journalctl --user-unit jarvislocal -f
+```
+
 **Cómo Interactuar:**
 1.  **Di la palabra clave** (ej. "Hey jarvis").
 2.  El asistente responderá "¿Sí?" y comenzará a escuchar.

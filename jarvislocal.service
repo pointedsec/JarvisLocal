@@ -1,0 +1,19 @@
+[Unit]
+Description=JarvisLocal Voice Assistant
+Documentation=https://github.com/pointedsec/JarvisLocal
+After=network.target sound.target
+
+[Service]
+Type=simple
+WorkingDirectory=##PROJECT_DIR##
+Environment="PATH=##VENV_DIR##/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=##EXECUTABLE##
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=jarvislocal
+
+[Install]
+WantedBy=##WANTED_BY##
