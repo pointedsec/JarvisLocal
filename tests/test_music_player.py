@@ -1,7 +1,3 @@
-import os
-import socket
-import subprocess
-import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -21,7 +17,10 @@ class TestMusicPlayerPauseResume(unittest.TestCase):
         return proc
 
     @patch("voice_assistant.music_player.subprocess.Popen")
-    @patch("voice_assistant.music_player.tempfile.mkstemp", return_value=(99, "/tmp/jarvis-mpv-test.sock"))
+    @patch(
+        "voice_assistant.music_player.tempfile.mkstemp",
+        return_value=(99, "/tmp/jarvis-mpv-test.sock"),
+    )
     @patch("os.close")
     @patch("os.remove")
     @patch("voice_assistant.music_player.shutil.which", return_value="/usr/bin/mpv")

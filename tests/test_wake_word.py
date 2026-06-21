@@ -1,7 +1,7 @@
 import threading
 import time
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import numpy as np
 
@@ -61,9 +61,7 @@ class TestWakeWordLoop(unittest.TestCase):
         self.assertFalse(loop._is_suppressed())
 
     def test_music_raises_threshold(self):
-        args = self._make_args(
-            wakeword_threshold=0.40, music_wakeword_threshold=0.65
-        )
+        args = self._make_args(wakeword_threshold=0.40, music_wakeword_threshold=0.65)
         loop, *_ = self._make_loop(args=args, music_playing=True)
         self.assertEqual(loop._effective_threshold(), 0.65)
 
