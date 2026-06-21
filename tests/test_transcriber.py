@@ -139,6 +139,31 @@ class TestTranscriber(unittest.TestCase):
 
         self.assertEqual(result, "This is a good segment.")
 
+    @patch("voice_assistant.transcriber.WhisperModel")
+    def test_transcribe_no_fallback_for_low_confidence(self, mock_whisper_model):
+        """Test that low-confidence segments are not used as fallback text."""
+        low_confidence_segment = MagicMock()
+        low_confidence_segment.text = "enciende la luz"
+        low_confidence_segment.avg_logprob = -2.0
+        low_confidence_segment.no_speech_prob = 0.95
+        low_confidence_segment.start = 0.0
+        low_confidence_segment.end = 1.0
+
+        mock_info = MagicMock(language="es", language_probability=0.99)
+
+        mock_model_instance = mock_whisper_model.return_value
+        mock_model_instance.transcribe.return_value = (
+            [low_confidence_segment],
+            mock_info,
+        )
+
+        transcriber = Transcriber(self.args)
+        audio_np = np.random.rand(16000).astype(np.float32)
+
+        result = transcriber._internal_transcribe(audio_np)
+
+        self.assertEqual(result, "")
+
 
 if __name__ == "__main__":
     unittest.main()

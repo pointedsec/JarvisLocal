@@ -1,6 +1,8 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
+import numpy as np
+
 from voice_assistant.conversation import ConversationHandler
 
 
@@ -79,6 +81,28 @@ class TestConversationHandler(unittest.TestCase):
         handler._finish_turn(resume_music=True)
         handler.music.resume.assert_not_called()
         handler.audio.start.assert_called_once()
+
+    def test_low_energy_audio_is_not_transcribed(self):
+        handler = self._make_handler(min_audio_rms=0.015)
+        handler.audio.record_phrase.return_value = np.zeros(1600, dtype=np.float32)
+
+        result = handler.handle(skip_acknowledgment=True)
+
+        handler.transcriber.transcribe.assert_not_called()
+        self.assertFalse(result)
+
+    def test_sufficient_energy_audio_is_transcribed(self):
+        handler = self._make_handler(min_audio_rms=0.015)
+        # RMS of this array is ~0.18, well above the threshold.
+        handler.audio.record_phrase.return_value = (
+            np.ones(1600, dtype=np.float32) * 0.18
+        )
+        handler.transcriber.transcribe.return_value = "hola"
+
+        result = handler.handle(skip_acknowledgment=True)
+
+        handler.transcriber.transcribe.assert_called_once()
+        self.assertTrue(result)
 
 
 if __name__ == "__main__":

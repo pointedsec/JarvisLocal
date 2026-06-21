@@ -171,6 +171,8 @@ python run.py --whisper-language es
 - `--device-index`: El índice entero de tu micrófono.
 - `--piper-output-device-index`: El índice entero de tu altavoz.
 - `--system-prompt`: Un prompt de sistema personalizado o ruta a un archivo `.txt`.
+- `--direct-mode-timeout`: Segundos de escucha directa al arrancar antes de exigir wakeword. `0` lo desactiva.
+- `--min-audio-rms`: Energía mínima (RMS) que debe tener una grabación para transcribirse.
 
 Para la lista completa de opciones configurables, ve las secciones `[Models]`, `[Functionality]` y `[Audio]` en `config.ini`.
 

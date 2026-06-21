@@ -19,7 +19,7 @@ from .commands import (
     VoiceTriggerCommand,
     WeatherCommand,
 )
-from .constants import DIRECT_MODE_TIMEOUT, STARTUP_GREETINGS
+from .constants import DEFAULT_DIRECT_MODE_TIMEOUT, STARTUP_GREETINGS
 from .conversation import ConversationHandler
 from .groq_handler import GroqHandler
 from .llm_handler import LLMHandler
@@ -219,23 +219,33 @@ class VoiceAssistant:
         self.tts.speak(greeting)
         self.tts.queue.join()
 
-        self.audio.start()
-        logging.info(
-            f"Activo en modo directo. Tras {DIRECT_MODE_TIMEOUT:.0f}s de silencio "
-            f"se activará el wakeword '{wakewords_display}'."
+        direct_mode_timeout = getattr(
+            self.args, "direct_mode_timeout", DEFAULT_DIRECT_MODE_TIMEOUT
         )
+        self.audio.start()
+
+        if direct_mode_timeout > 0:
+            logging.info(
+                f"Activo en modo directo. Tras {direct_mode_timeout:.0f}s de silencio "
+                f"se activará el wakeword '{wakewords_display}'."
+            )
+        else:
+            logging.info(
+                f"Modo directo desactivado. Esperando siempre el wakeword "
+                f"'{wakewords_display}'."
+            )
 
         last_interaction_time = time.time()
-        in_wakeword_mode = False
+        in_wakeword_mode = direct_mode_timeout <= 0
 
         try:
             while True:
                 time_since_last = time.time() - last_interaction_time
 
-                if not in_wakeword_mode and time_since_last >= DIRECT_MODE_TIMEOUT:
+                if not in_wakeword_mode and time_since_last >= direct_mode_timeout:
                     in_wakeword_mode = True
                     logging.info(
-                        f"Silencio de {DIRECT_MODE_TIMEOUT:.0f}s alcanzado. "
+                        f"Silencio de {direct_mode_timeout:.0f}s alcanzado. "
                         f"Esperando wakeword '{wakewords_display}'..."
                     )
 
@@ -250,10 +260,11 @@ class VoiceAssistant:
                     self.conversation.handle(skip_acknowledgment=False)
                     last_interaction_time = time.time()
                     in_wakeword_mode = False
-                    logging.info(
-                        f"Modo directo reactivado. {DIRECT_MODE_TIMEOUT:.0f}s "
-                        f"hasta volver al wakeword."
-                    )
+                    if direct_mode_timeout > 0:
+                        logging.info(
+                            f"Modo directo reactivado. {direct_mode_timeout:.0f}s "
+                            f"hasta volver al wakeword."
+                        )
 
         except KeyboardInterrupt:
             logging.info("Stopping...")
