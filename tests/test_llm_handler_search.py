@@ -4,11 +4,13 @@ test_llm_handler_search.py
 Tests for the LLM handler's web search and football detection integration.
 """
 
+from __future__ import annotations
+
+import argparse
+import os
+import sys
 import unittest
 from unittest.mock import MagicMock, patch
-import sys
-import os
-import argparse
 
 # To import voice_assistant modules
 sys.path.insert(
@@ -29,8 +31,8 @@ class TestLLMHandlerAugmentedPrompt(unittest.TestCase):
         )
         self.handler = LLMHandler(self.mock_client, self.args)
 
-    @patch("voice_assistant.llm_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.llm_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_no_augmentation_for_normal_query(
         self, mock_needs_search, mock_is_football
     ):
@@ -39,8 +41,8 @@ class TestLLMHandlerAugmentedPrompt(unittest.TestCase):
         result = self.handler._build_augmented_prompt(user_text)
         self.assertEqual(result, user_text)
 
-    @patch("voice_assistant.llm_handler.is_football_query", return_value=True)
-    @patch("voice_assistant.llm_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=True)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_football_query_adds_manolo_lama_style(
         self, mock_needs_search, mock_is_football
     ):
@@ -50,9 +52,9 @@ class TestLLMHandlerAugmentedPrompt(unittest.TestCase):
         self.assertIn("Manolo Lama", result)
         self.assertIn(user_text, result)
 
-    @patch("voice_assistant.llm_handler.web_search")
-    @patch("voice_assistant.llm_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.llm_handler.needs_web_search", return_value=True)
+    @patch("voice_assistant.llm.base.web_search")
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=True)
     def test_current_info_query_adds_search_results(
         self, mock_needs_search, mock_is_football, mock_web_search
     ):
@@ -67,9 +69,9 @@ class TestLLMHandlerAugmentedPrompt(unittest.TestCase):
         self.assertIn(user_text, result)
         mock_web_search.assert_called_once_with(user_text)
 
-    @patch("voice_assistant.llm_handler.web_search")
-    @patch("voice_assistant.llm_handler.is_football_query", return_value=True)
-    @patch("voice_assistant.llm_handler.needs_web_search", return_value=True)
+    @patch("voice_assistant.llm.base.web_search")
+    @patch("voice_assistant.llm.base.is_football_query", return_value=True)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=True)
     def test_football_and_search_combined(
         self, mock_needs_search, mock_is_football, mock_web_search
     ):
@@ -87,9 +89,9 @@ class TestLLMHandlerAugmentedPrompt(unittest.TestCase):
         self.assertIn("[Resultados de búsqueda en internet]:", result)
         self.assertIn(user_text, result)
 
-    @patch("voice_assistant.llm_handler.web_search")
-    @patch("voice_assistant.llm_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.llm_handler.needs_web_search", return_value=True)
+    @patch("voice_assistant.llm.base.web_search")
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=True)
     def test_search_with_no_results(
         self, mock_needs_search, mock_is_football, mock_web_search
     ):
@@ -100,9 +102,9 @@ class TestLLMHandlerAugmentedPrompt(unittest.TestCase):
         # Should just return the original text since no results were found
         self.assertEqual(result, user_text)
 
-    @patch("voice_assistant.llm_handler.web_search")
-    @patch("voice_assistant.llm_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.llm_handler.needs_web_search", return_value=True)
+    @patch("voice_assistant.llm.base.web_search")
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=True)
     def test_search_results_prepended_to_user_text(
         self, mock_needs_search, mock_is_football, mock_web_search
     ):
@@ -117,8 +119,8 @@ class TestLLMHandlerAugmentedPrompt(unittest.TestCase):
         user_idx = result.index(user_text)
         self.assertLess(search_idx, user_idx)
 
-    @patch("voice_assistant.llm_handler.is_football_query", return_value=True)
-    @patch("voice_assistant.llm_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=True)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_manolo_lama_style_prepended_to_user_text(
         self, mock_needs_search, mock_is_football
     ):
@@ -141,8 +143,8 @@ class TestLLMHandlerChatStreamWithSearch(unittest.TestCase):
         )
         self.handler = LLMHandler(self.mock_client, self.args)
 
-    @patch("voice_assistant.llm_handler.is_football_query", return_value=True)
-    @patch("voice_assistant.llm_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=True)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_chat_stream_uses_augmented_prompt(
         self, mock_needs_search, mock_is_football
     ):
@@ -162,8 +164,8 @@ class TestLLMHandlerChatStreamWithSearch(unittest.TestCase):
         self.assertIn("Manolo Lama", user_message["content"])
         self.assertIn(user_text, user_message["content"])
 
-    @patch("voice_assistant.llm_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.llm_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_chat_stream_normal_query_unchanged(
         self, mock_needs_search, mock_is_football
     ):

@@ -5,19 +5,21 @@ Tests for the GroqHandler class, covering initialization, history management,
 prompt augmentation, streaming, and error handling.
 """
 
+from __future__ import annotations
+
+import argparse
+import os
+import sys
 import unittest
 from unittest.mock import MagicMock, patch
-import sys
-import os
-import argparse
 
 # To import voice_assistant modules
 sys.path.insert(
     0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "src"))
 )
 
+from voice_assistant.constants import MAX_HISTORY_MESSAGES
 from voice_assistant.groq_handler import GroqHandler
-from voice_assistant.audio_utils import MAX_HISTORY_MESSAGES
 
 
 class TestGroqHandlerInit(unittest.TestCase):
@@ -79,8 +81,8 @@ class TestGroqHandlerBuildAugmentedPrompt(unittest.TestCase):
         )
         self.handler = GroqHandler(self.mock_client, self.args)
 
-    @patch("voice_assistant.groq_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.groq_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_no_augmentation_for_normal_query(
         self, mock_needs_search, mock_is_football
     ):
@@ -89,8 +91,8 @@ class TestGroqHandlerBuildAugmentedPrompt(unittest.TestCase):
         result = self.handler._build_augmented_prompt(user_text)
         self.assertEqual(result, user_text)
 
-    @patch("voice_assistant.groq_handler.is_football_query", return_value=True)
-    @patch("voice_assistant.groq_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=True)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_football_query_adds_manolo_lama_style(
         self, mock_needs_search, mock_is_football
     ):
@@ -100,9 +102,9 @@ class TestGroqHandlerBuildAugmentedPrompt(unittest.TestCase):
         self.assertIn("Manolo Lama", result)
         self.assertIn(user_text, result)
 
-    @patch("voice_assistant.groq_handler.web_search")
-    @patch("voice_assistant.groq_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.groq_handler.needs_web_search", return_value=True)
+    @patch("voice_assistant.llm.base.web_search")
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=True)
     def test_web_search_results_added(
         self, mock_needs_search, mock_is_football, mock_web_search
     ):
@@ -115,9 +117,9 @@ class TestGroqHandlerBuildAugmentedPrompt(unittest.TestCase):
         self.assertIn("[Resultados de búsqueda en internet]:", result)
         self.assertIn(user_text, result)
 
-    @patch("voice_assistant.groq_handler.web_search")
-    @patch("voice_assistant.groq_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.groq_handler.needs_web_search", return_value=True)
+    @patch("voice_assistant.llm.base.web_search")
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=True)
     def test_no_augmentation_when_search_returns_nothing(
         self, mock_needs_search, mock_is_football, mock_web_search
     ):
@@ -139,8 +141,8 @@ class TestGroqHandlerChatStream(unittest.TestCase):
         )
         self.handler = GroqHandler(self.mock_client, self.args)
 
-    @patch("voice_assistant.groq_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.groq_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_chat_stream_success(self, mock_needs_search, mock_is_football):
         """Test a successful streaming chat response."""
         chunk1 = MagicMock()
@@ -158,8 +160,8 @@ class TestGroqHandlerChatStream(unittest.TestCase):
         self.assertEqual(self.handler.messages[2]["role"], "assistant")
         self.assertEqual(self.handler.messages[2]["content"], "Hello world")
 
-    @patch("voice_assistant.groq_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.groq_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_chat_stream_error_yields_none(self, mock_needs_search, mock_is_football):
         """Test that errors yield None and roll back user message."""
         self.mock_client.chat.completions.create.side_effect = Exception("API error")
@@ -171,8 +173,8 @@ class TestGroqHandlerChatStream(unittest.TestCase):
         self.assertEqual(len(self.handler.messages), 1)
         self.assertEqual(self.handler.messages[0]["role"], "system")
 
-    @patch("voice_assistant.groq_handler.is_football_query", return_value=False)
-    @patch("voice_assistant.groq_handler.needs_web_search", return_value=False)
+    @patch("voice_assistant.llm.base.is_football_query", return_value=False)
+    @patch("voice_assistant.llm.base.needs_web_search", return_value=False)
     def test_token_counts_accumulate(self, mock_needs_search, mock_is_football):
         """Test that token counts accumulate across calls."""
         chunk = MagicMock()
@@ -197,7 +199,7 @@ class TestGroqHandlerPruneHistory(unittest.TestCase):
         )
         self.handler = GroqHandler(self.mock_client, self.args)
 
-    @patch("voice_assistant.groq_handler.gc.collect")
+    @patch("voice_assistant.llm.base.gc.collect")
     def test_prune_history_trims_excess_messages(self, mock_gc):
         """Test that history is pruned to MAX_HISTORY_MESSAGES pairs."""
         for i in range(MAX_HISTORY_MESSAGES + 5):
