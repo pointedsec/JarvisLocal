@@ -1,6 +1,14 @@
+from __future__ import annotations
+
 import sounddevice as sd
 from typing import Any
 import sys  # Import sys for sys.stdout.write
+
+from .constants import (  # noqa: F401  # re-exported for backward compatibility
+    MAX_HISTORY_MESSAGES,
+    MAX_TTS_ERRORS,
+    SENTENCE_END_PUNCTUATION,
+)
 
 # --- 1. Audio Settings (Constants) ---
 FORMAT_NP: str = "int16"  # Data type for sounddevice
@@ -9,9 +17,6 @@ RATE: int = 16000  # 16kHz sample rate (for VAD and Whisper)
 CHUNK_DURATION_MS: int = 30  # 30ms chunks for VAD
 CHUNK_SIZE: int = int(RATE * CHUNK_DURATION_MS / 1000)  # 480 frames
 INT16_MAX: float = 32768.0  # Normalization factor for int16
-SENTENCE_END_PUNCTUATION: list[str] = [".", "?", "!", "\n"]
-MAX_TTS_ERRORS: int = 5
-MAX_HISTORY_MESSAGES: int = 20
 
 # FIX #2: Configurable audio buffer size with larger default (200 instead of 100)
 DEFAULT_AUDIO_BUFFER_SIZE: int = 200
@@ -45,10 +50,12 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         '"El comandante esta aqui". "Pon un temporizador de cinco minutos". '
         '"Cancela el temporizador". "Pon musica de". '
         '"Enciende la luz". "Apaga la luz". "Estado de la luz". '
-        "Vocabulario habitual: comandante, temporizador, musica, reproduce, "
+        "Vocabulario habitual: comandante, comandante, comandante, "
+        "temporizador, temporizador, musica, musica, reproduce, reproduce, "
         "cancela, enciende, apaga, luz, luces, Erika, marcha alemana, "
-        "Atletico de Madrid, Real Madrid, Barca, Rodrigo, Alberto, Victor, "
-        "Bragado, Topo, El Local."
+        "Atletico de Madrid, Atletico de Madrid, Real Madrid, Real Madrid, "
+        "Barca, Rodrigo, Rodrigo, Alberto, Alberto, Victor, Victor, Victor, "
+        "Bragado, Bragado, Topo, Topo, El Local, El Local."
     ),
     "max_history_tokens": 2048,
     "audio_buffer_size": DEFAULT_AUDIO_BUFFER_SIZE,  # FIX #2: Added buffer size config
@@ -76,6 +83,24 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "location_auto": True,
     "location_latitude": 39.9367,
     "location_longitude": -3.9192,
+    # Echo suppression while TTS/speakers are active
+    "echo_suppression": True,
+    "echo_cooldown_ms": 500,
+    # Wakeword threshold raised while music is playing
+    "music_wakeword_threshold": 0.65,
+    # Fuzzy text correction for Whisper mistranscriptions
+    "correction_enabled": True,
+    "correction_entities": (
+        "Victor, Rodrigo, Alberto, Bragado, Topo, Elvira, Varo, "
+        "El Local, Atletico de Madrid, Real Madrid, Barca, "
+        "comandante, temporizador, musica, reproduce, cancela, "
+        "enciende, apaga, luz, luces, Erika, marcha alemana"
+    ),
+    "correction_max_distance": 2,
+    "correction_min_word_length": 3,
+    # Config paths for triggers and modes
+    "triggers_config_path": "triggers_config.yaml",
+    "modes_config_path": "modes_config.yaml",
 }
 
 

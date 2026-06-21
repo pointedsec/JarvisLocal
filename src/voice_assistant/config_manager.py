@@ -385,6 +385,55 @@ def load_config_and_args() -> Tuple[
         help="Enable trimming the wake word from the start of transcription.",
     )
 
+    audio_group = parser.add_argument_group("Audio")
+    audio_group.add_argument(
+        "--echo-suppression",
+        action=argparse.BooleanOptionalAction,
+        help="Pause wakeword detection while TTS/speakers are active.",
+    )
+    audio_group.add_argument(
+        "--echo-cooldown-ms",
+        type=int,
+        help="Milliseconds to wait after TTS stops before re-enabling wakeword.",
+    )
+    audio_group.add_argument(
+        "--music-wakeword-threshold",
+        type=float,
+        help="Higher wakeword threshold used while music is playing.",
+    )
+
+    correction_group = parser.add_argument_group("Correction")
+    correction_group.add_argument(
+        "--correction-enabled",
+        action=argparse.BooleanOptionalAction,
+        help="Enable fuzzy correction of Whisper mistranscriptions.",
+    )
+    correction_group.add_argument(
+        "--correction-entities",
+        type=str,
+        help="Comma-separated list of known entities for fuzzy correction.",
+    )
+    correction_group.add_argument(
+        "--correction-max-distance",
+        type=int,
+        help="Maximum Levenshtein distance for fuzzy correction.",
+    )
+    correction_group.add_argument(
+        "--correction-min-word-length",
+        type=int,
+        help="Minimum word length for fuzzy correction.",
+    )
+    correction_group.add_argument(
+        "--triggers-config-path",
+        type=str,
+        help="Path to the voice triggers YAML config.",
+    )
+    correction_group.add_argument(
+        "--modes-config-path",
+        type=str,
+        help="Path to the modes YAML config.",
+    )
+
     perf_group = parser.add_argument_group("Performance")
     perf_group.add_argument(
         "--gc-interval",
@@ -625,6 +674,54 @@ def load_config_and_args() -> Tuple[
         shelly_timeout=get_config_val(
             config_shelly, "timeout", DEFAULT_SETTINGS["shelly_timeout"], float
         ),
+        echo_suppression=get_config_val(
+            config_func, "echo_suppression", DEFAULT_SETTINGS["echo_suppression"], bool
+        ),
+        echo_cooldown_ms=get_config_val(
+            config_func, "echo_cooldown_ms", DEFAULT_SETTINGS["echo_cooldown_ms"], int
+        ),
+        music_wakeword_threshold=get_config_val(
+            config_func,
+            "music_wakeword_threshold",
+            DEFAULT_SETTINGS["music_wakeword_threshold"],
+            float,
+        ),
+        correction_enabled=get_config_val(
+            config_func,
+            "correction_enabled",
+            DEFAULT_SETTINGS["correction_enabled"],
+            bool,
+        ),
+        correction_entities=get_config_val(
+            config_func,
+            "correction_entities",
+            DEFAULT_SETTINGS["correction_entities"],
+            str,
+        ),
+        correction_max_distance=get_config_val(
+            config_func,
+            "correction_max_distance",
+            DEFAULT_SETTINGS["correction_max_distance"],
+            int,
+        ),
+        correction_min_word_length=get_config_val(
+            config_func,
+            "correction_min_word_length",
+            DEFAULT_SETTINGS["correction_min_word_length"],
+            int,
+        ),
+        triggers_config_path=get_config_val(
+            config_func,
+            "triggers_config_path",
+            DEFAULT_SETTINGS["triggers_config_path"],
+            str,
+        ),
+        modes_config_path=get_config_val(
+            config_func,
+            "modes_config_path",
+            DEFAULT_SETTINGS["modes_config_path"],
+            str,
+        ),
     )
 
     args = parser.parse_args()
@@ -656,6 +753,12 @@ def load_config_and_args() -> Tuple[
         )
         args.piper_model_path = sanitize_file_path(
             args.piper_model_path, "Piper TTS model"
+        )
+        args.triggers_config_path = sanitize_file_path(
+            args.triggers_config_path, "triggers config"
+        )
+        args.modes_config_path = sanitize_file_path(
+            args.modes_config_path, "modes config"
         )
 
         # Handle system prompt, which could be a string or a file path

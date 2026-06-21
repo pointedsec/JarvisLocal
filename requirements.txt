@@ -10,6 +10,7 @@ scipy
 requests
 duckduckgo-search>=8.0.0
 groq>=0.4.0
+pyyaml>=6.0
 
 # onnxruntime is required by piper-tts and openwakeword (ONNX backend).
 # On ARM64 (Orange Pi, Raspberry Pi) the standard wheel works fine:
