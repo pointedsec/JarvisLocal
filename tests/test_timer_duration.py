@@ -20,7 +20,7 @@ sys.modules.setdefault("openwakeword", MagicMock())
 sys.modules.setdefault("openwakeword.model", MagicMock())
 sys.modules.setdefault("piper", MagicMock())
 
-from voice_assistant.voice_assistant import _parse_timer_duration  # noqa: E402
+from voice_assistant.commands.timer import _parse_timer_duration  # noqa: E402
 
 
 class TestParseTimerDuration(unittest.TestCase):
