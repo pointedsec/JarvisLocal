@@ -1,11 +1,13 @@
 # audio_input.py - Improvements for better silence detection
 
 import logging
+import math
 import queue
 import time
 import numpy as np
 import sounddevice as sd
 import webrtcvad
+from scipy.signal import resample_poly
 from .audio_utils import FORMAT_NP, CHANNELS, RATE, CHUNK_SIZE, INT16_MAX
 
 
@@ -16,6 +18,12 @@ class AudioInput:
         self.stream_buffer = queue.Queue(maxsize=args.audio_buffer_size)
         self.stream = None
 
+        # Resample state (set in start())
+        self._device_rate = RATE
+        self._needs_resample = False
+        self._resample_up = 1
+        self._resample_down = 1
+
         # Derived settings
         self.silence_chunks = int(args.silence_seconds * 1000 / 30)
         self.pre_buffer_chunks = int(args.pre_buffer_ms / 30)
@@ -24,23 +32,53 @@ class AudioInput:
         self.speech_confidence_history = []
         self.speech_confidence_window = 10  # Track last 10 chunks
 
+    def _get_device_rate(self) -> int:
+        """Return the native sample rate for the configured device."""
+        try:
+            dev = sd.query_devices(self.args.device_index, "input")
+            return int(dev["default_samplerate"])
+        except Exception:
+            return RATE
+
     def start(self):
         if self.stream:
             return
-        try:
-            self.stream = sd.InputStream(
-                samplerate=RATE,
-                blocksize=CHUNK_SIZE,
-                device=self.args.device_index,
-                channels=CHANNELS,
-                dtype=FORMAT_NP,
-                callback=self._callback,
-            )
-            self.stream.start()
-            logging.debug("Audio stream started.")
-        except Exception as e:
-            logging.critical(f"Failed to start audio stream: {e}")
-            raise
+        # Try the target processing rate first; fall back to the device's
+        # native rate and resample on the fly.
+        device_rate = self._get_device_rate()
+        for candidate_rate in dict.fromkeys([RATE, device_rate]):
+            try:
+                # Blocksize adjusted so each block covers CHUNK_DURATION_MS ms.
+                chunk_duration_ms = int(RATE * 30 / 1000 * 1000 / RATE)  # 30 ms
+                blocksize = int(candidate_rate * chunk_duration_ms / 1000)
+                self._device_rate = candidate_rate
+                # Precompute resample factors (used in callback).
+                g = math.gcd(RATE, candidate_rate)
+                self._resample_up = RATE // g
+                self._resample_down = candidate_rate // g
+                self._needs_resample = candidate_rate != RATE
+                self.stream = sd.InputStream(
+                    samplerate=candidate_rate,
+                    blocksize=blocksize,
+                    device=self.args.device_index,
+                    channels=CHANNELS,
+                    dtype=FORMAT_NP,
+                    callback=self._callback,
+                )
+                self.stream.start()
+                if self._needs_resample:
+                    logging.info(
+                        f"Audio stream started at {candidate_rate} Hz "
+                        f"(resampling to {RATE} Hz)."
+                    )
+                else:
+                    logging.debug("Audio stream started.")
+                return
+            except Exception as e:
+                logging.warning(f"Could not open stream at {candidate_rate} Hz: {e}")
+                self.stream = None
+        logging.critical("Failed to start audio stream: no supported sample rate found.")
+        raise RuntimeError("Failed to start audio stream: no supported sample rate found.")
 
     def stop(self):
         if self.stream:
@@ -52,16 +90,21 @@ class AudioInput:
         if status:
             logging.warning(f"Audio status: {status}")
         try:
+            audio = indata.copy()
+
+            # Resample to processing rate (RATE) if device runs at a different rate.
+            if self._needs_resample:
+                audio_float = audio.astype(np.float32)
+                resampled = resample_poly(audio_float, self._resample_up, self._resample_down, axis=0)
+                audio = np.clip(resampled, -INT16_MAX, INT16_MAX).astype(np.int16)
+
             # Apply gain
             if self.args.gain != 1.0:
-                # Ensure gain is not negative
-                gain = max(0.0, self.args.gain)  # Ensure gain is non-negative
+                gain = max(0.0, self.args.gain)
+                indata_float = audio.astype(np.float32) * gain
+                audio = np.clip(indata_float, -INT16_MAX, INT16_MAX).astype(np.int16)
 
-                # Convert to float32, apply gain, then clamp to int16 range before converting back
-                indata_float = indata.astype(np.float32) * gain
-                indata = np.clip(indata_float, -INT16_MAX, INT16_MAX).astype(np.int16)
-
-            self.stream_buffer.put_nowait(indata.tobytes())
+            self.stream_buffer.put_nowait(audio.tobytes())
         except queue.Full:
             pass  # Buffer full, drop chunk
 
